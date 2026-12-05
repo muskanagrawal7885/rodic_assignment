@@ -1,0 +1,10 @@
+variant,overlap_with_main_top50,overlap_with_raw_top50
+major weight 1,36,41
+major weight 2,47,36
+major weight 3,50,33
+major weight 5,47,32
+ML alpha instead of calibrated,44,33
+mu without crash-flag shares (type + road class),47,34
+rank by EB_total (not excess),34,48
+rank by EB minor + W*major (not excess),43,36
+raw weighted count (minor + 3*major),42,36

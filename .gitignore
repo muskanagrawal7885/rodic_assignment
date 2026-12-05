@@ -1,0 +1,31 @@
+# environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# credentials - never commit
+kaggle.json
+.env
+
+# data is large and downloadable; keep folder placeholders only
+data/raw/*
+data/processed/*
+data/sample/*
+!data/**/.gitkeep
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# browser tool screenshots
+.playwright-mcp/
+
+# slide deck build tooling
+presentation/node_modules/
+# old copy of the deck, locked by the editor; the deck is Accident_Blackspots_Case3.pptx
+presentation/blackspots.pptx

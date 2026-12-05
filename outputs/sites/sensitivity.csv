@@ -1,0 +1,8 @@
+intersection_radius_m,interchange_radius_m,segment_length_m,sites,share_crashes_at_intersections,share_crashes_at_interchanges,share_sites_with_1_crash,median_crashes_per_site,after_matched_share
+50,150,500,75972,0.124,0.411,0.49,2.0,0.811
+76,150,500,74607,0.141,0.411,0.485,2.0,0.813
+100,150,500,73049,0.153,0.411,0.481,2.0,0.816
+76,100,500,75692,0.141,0.345,0.478,2.0,0.813
+76,250,500,72278,0.141,0.47,0.497,2.0,0.814
+76,150,300,81157,0.141,0.411,0.504,1.0,0.789
+76,150,1000,66049,0.141,0.411,0.461,2.0,0.844

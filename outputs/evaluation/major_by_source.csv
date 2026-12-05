@@ -1,0 +1,7 @@
+source,crashes,major,major_share,list
+Source1,4184,38,0.009082217973231358,"EB, major weight 3 (main)"
+Source2,3545,2476,0.6984485190409027,"EB, major weight 3 (main)"
+Source3,576,414,0.71875,"EB, major weight 3 (main)"
+Source1,5259,99,0.018824871648602397,raw count
+Source2,4084,2281,0.5585210577864839,raw count
+Source3,643,356,0.5536547433903577,raw count

@@ -1,0 +1,10 @@
+scope,truncated,lr_statistic,p_value
+pooled,True,963388.0952996197,0.0
+pooled,False,892132.1961891683,0.0
+interchange,True,251764.62693028577,0.0
+interchange,False,251055.73286050823,0.0
+intersection,True,127552.895688658,0.0
+intersection,False,115308.82035910714,0.0
+freeway_segment,True,346134.9603749137,0.0
+freeway_segment,False,332774.1564389835,0.0
+street_segment,False,176715.9316995126,0.0

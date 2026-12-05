@@ -1,0 +1,161 @@
+# Project settings. Paths are relative to the project root.
+#
+# The panel has not assigned a state yet, so CA is used as a working
+# assumption. Override without editing this file:  STATE=TX python ...
+
+state: CA
+random_seed: 42
+
+paths:
+  raw_csv: data/raw/US_Accidents_March23.csv
+  processed: data/processed
+  sample: data/sample
+  outputs: outputs
+  figures: outputs/figures
+  maps: outputs/maps
+  rankings: outputs/rankings
+  site_reports: outputs/site_reports
+
+# Train/test split is by calendar year, never random.
+# Ranking uses only the "before" period; "after" is touched only for evaluation.
+periods:
+  before: [2016, 2019]
+  after: [2020, 2021]
+
+# Only these columns are read from the 3 GB CSV (keeps memory low).
+# The loader checks them against the real header and warns about missing ones.
+columns:
+  - ID
+  - Source
+  - Severity
+  - Start_Time
+  - Start_Lat
+  - Start_Lng
+  - Street
+  - City
+  - County
+  - State
+  - Weather_Condition
+  - Visibility(mi)
+  - Sunrise_Sunset
+
+# True/False flags from OpenStreetMap, read as booleans.
+road_features:
+  - Junction
+  - Traffic_Signal
+  - Crossing
+  - Stop
+  - Railway
+  - Roundabout
+  - Give_Way
+  - Amenity
+  - Station
+  - Bump
+  - Traffic_Calming
+  - No_Exit
+
+loading:
+  chunksize: 500000
+  # Set to e.g. 0.05 for fast development runs on 5% of the state's rows.
+  # Keep at null for the real results.
+  sample_frac: null
+
+cleaning:
+  # Same minute + same point (4 decimals ~ 11 m) = the same incident logged
+  # more than once, almost always by the same source. Counted and dropped.
+  drop_near_duplicates: true
+  coord_decimals: 4
+
+# Rough lat/lng box per state. Points outside are treated as bad geocodes.
+# Add an entry if you switch to a state that is not listed.
+state_bbox:
+  CA: {lat: [32.4, 42.1], lng: [-124.5, -114.1]}
+  TX: {lat: [25.8, 36.6], lng: [-106.7, -93.5]}
+  FL: {lat: [24.4, 31.1], lng: [-87.7, -79.9]}
+  NY: {lat: [40.4, 45.1], lng: [-79.8, -71.8]}
+  GA: {lat: [30.3, 35.1], lng: [-85.7, -80.8]}
+
+# Site definition (Phase 3). See docs/phase3_sites.md for the reasoning.
+sites:
+  # HSM convention: crashes within ~250 ft (76 m) of an intersection
+  # are treated as intersection-related.
+  intersection_radius_m: 76
+  # Freeway interchanges: ramps and merge areas spread over a few hundred
+  # metres, so a 76 m disc would split one interchange into several sites.
+  interchange_radius_m: 150
+  # A crash is an intersection/interchange candidate if any of these is set.
+  # Only BEFORE-period crashes are used to place intersections.
+  intersection_flags: [Junction, Traffic_Signal, Stop, Give_Way, Roundabout]
+  # Road stretches: crashes not at an intersection are grouped by square grid
+  # cell of this size; street stretches also by street name (freeway names
+  # are ambiguous, so freeway stretches use the cell only).
+  segment_length_m: 500
+  # Small area shown on the interactive grouping map (downtown Los Angeles).
+  demo_area: {lat: [34.035, 34.060], lng: [-118.275, -118.235]}
+  # Sites are built from BEFORE-period crashes only and then frozen.
+  # After-period crashes are matched to these sites with the same distance
+  # rule; unmatched ones are counted and reported, never used to make sites.
+  # Consequence: every site has >= 1 before crash (no zeros), see model below.
+  # Only affects which sites are drawn on maps, not the ranking universe.
+  min_crashes_to_plot: 3
+
+model:
+  # Phase 4 compares both; poisson is the baseline.
+  families: [poisson, negative_binomial]
+  # One row per site: target = before-period total, offset = log(years of
+  # data actually covered). Not site-year rows: EB assumes one true rate per
+  # site, and the NB dispersion has to describe variation BETWEEN sites.
+  # Sites only exist because they had crashes, so counts are zero-truncated.
+  # The truncated NB is fitted and reported, but on the CA data it
+  # degenerates (alpha -> infinity) for 3 of 4 site types, so mu comes from
+  # the ordinary NB and alpha is calibrated by the split check below.
+  # See docs/phase4_model.md.
+  # Only site attributes are allowed as predictors. Weather, time of day etc.
+  # describe crashes, not sites, and partly encode the outcome.
+  allowed_predictors: [site_type, Traffic_Signal, Stop, Crossing, Junction, Railway, road_class]
+  # Categorical levels with fewer sites than this are folded into the baseline.
+  min_level_sites: 30
+  # Fitted both as one pooled model (site_type as a predictor) and as one
+  # model per site type (own alpha each); the lower total AIC is used.
+  holdout_frac: 0.2
+  # Split check (before period only): priors fitted on crashes before this
+  # date must predict each site's count after it, up to the end of the
+  # before period. Decides between the ordinary and the truncated NB prior.
+  split_check_date: "2018-01-01"
+  # Extra column for the MAJOR-SHARE model only. Source2 reports a much
+  # higher share of severity 3-4 than Source1 (Phase 2), so a site's
+  # expected major share must allow for who reported its crashes. This is a
+  # data-quality control, not a road attribute.
+  severity_controls: [share_source2]
+
+# US Accidents "Severity" is impact on traffic (1 = short delay,
+# 4 = long delay), NOT injury severity.
+# A weighted crash count is not Poisson, so EB cannot be applied to it.
+# Instead (Phase 4/5): EB on the total count (Gamma prior from the truncated
+# NB) and on the major share given the total (Beta prior from the
+# beta-binomial). The likelihood factorises, so
+#   EB_major = EB_total * p_post,  EB_minor = EB_total * (1 - p_post)
+#   score    = excess_minor + major_weight * excess_major
+# A separate NB per group is not used: sites are selected on the TOTAL being
+# >= 1, which biases a model of the minor or major count on its own.
+severity:
+  groups:
+    minor: [1, 2]
+    major: [3, 4]
+  major_weight: 3.0
+  sensitivity_weights: [1, 2, 3, 5]
+
+evaluation:
+  top_n: 50
+  bootstrap_reps: 2000
+  # POST-HOC (added after seeing the 2020-2021 results, see
+  # docs/phase6_evaluation.md): a site whose crashes in the last before-year
+  # fall below this share of its earlier yearly rate is flagged as a likely
+  # place where crashes stopped being recorded under the site (in CA: a source
+  # renamed the road in 2019). The flag itself uses before-period data only.
+  continuity_threshold: 0.25
+  # ...judged only for sites with at least this many crashes a year
+  continuity_min_rate: 12
+  # SAMPLE MODE (loading.sample_frac) thins every site's count, which changes
+  # the NB dispersion and therefore the EB weights. Rankings are refused in
+  # sample mode (enforced from Phase 5).
